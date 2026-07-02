@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en"><head><script>window["__codeletBootstrap__"]=JSON.parse('{"A":"A","B":"20260701-05-1ec4861"}');</script><script src="/_sdk/f432b76fb310b513.telemetry_sdk.js" integrity="sha512-9FJQ55EKmmqhyyik8BhrMVfm0+iYYfb8uOlRsjtkxJMEI97qOVEI4PnHohDjQAtvAep0IOEpdQ64eki0sz62ug=="></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Candy Land - Happy Key Adventure</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+  <script src="/_sdk/a57e1ce6823cfcdc.editing_sdk.js" integrity="sha512-kNK9Lfxs3JxWT717gHDYE+wlveaAj/VZXdy7sZdJAoa7Ps3DhgunLxr4od2Pr1ZqeSpJV2bST0X2ZhdP0AnInQ=="></script>
+  <style>
+    :root { --vh: 1vh; }
+    * { font-family: 'DM Sans', sans-serif; }
+    html { height: auto; overflow-y: auto; }
+    body { overflow-x: hidden; height: auto; }
+
+    .candy-bg {
+      background: linear-gradient(180deg, #FF9FF3 0%, #FECA57 30%, #FF6B6B 60%, #48DBFB 100%);
+      min-height: calc(100 * min(var(--vh, 1vh), 1vh));
+    }
+
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    @keyframes bounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    @keyframes confetti { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(400px) rotate(720deg); opacity: 0; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes zoomIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes scoreUp { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-50px) scale(1.5); opacity: 0; } }
+    @keyframes candyFall { 0% { transform: translateY(-60px); opacity: 1; } 100% { transform: translateY(360px); opacity: 0.8; } }
+
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    .animate-fade-in { animation: fadeIn 0.5s ease; }
+    .animate-zoom-in { animation: zoomIn 0.4s ease; }
+    .animate-shake { animation: shake 0.4s ease; }
+
+    .candy-card {
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 10px 40px rgba(255,107,107,0.2), 0 0 0 4px rgba(255,255,255,0.5);
+    }
+
+    .option-btn {
+      border: 4px solid #ffeaa7; border-radius: 20px; padding: 12px;
+      cursor: pointer; transition: all 0.3s; background: white;
+      touch-action: manipulation; min-height: 80px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .option-btn:hover { border-color: #fd79a8; transform: scale(1.03); }
+    .option-btn:active { transform: scale(0.97); }
+    .option-btn.correct { border-color: #00b894; background: #d1fae5; animation: bounce 0.5s; }
+    .option-btn.wrong { border-color: #e17055; background: #fee2e2; animation: shake 0.4s; }
+
+    .memory-card { perspective: 1000px; cursor: pointer; touch-action: none; }
+    .memory-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+    .memory-card.flipped .memory-card-inner { transform: rotateY(180deg); }
+    .memory-card-front, .memory-card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+    .memory-card-front { background: linear-gradient(135deg, #a29bfe, #fd79a8); }
+    .memory-card-back { transform: rotateY(180deg); background: white; border: 3px solid #a29bfe; }
+
+    .drag-word {
+      display: inline-block; padding: 10px 18px;
+      background: linear-gradient(135deg, #ffeaa7, #fdcb6e);
+      border-radius: 14px; cursor: grab; font-weight: 700; color: #2d3436;
+      user-select: none; transition: transform 0.2s; touch-action: none;
+      min-width: 70px; text-align: center; border: 3px solid #f39c12;
+    }
+    .drag-word:active { cursor: grabbing; transform: scale(1.1); }
+
+    .drop-zone {
+      border: 3px dashed #b2bec3; border-radius: 16px; min-height: 50px;
+      display: flex; align-items: center; justify-content: center; transition: all 0.3s;
+    }
+    .drop-zone.drag-over { border-color: #6c5ce7; background: #f3e8ff; }
+    .drop-zone.matched { border-color: #00b894; background: #d1fae5; border-style: solid; }
+
+    .letter-btn {
+      width: 48px; height: 48px; border-radius: 12px; border: 3px solid #dfe6e9;
+      background: white; font-weight: 900; font-size: 20px; cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .letter-btn:hover { border-color: #6c5ce7; background: #f3e8ff; }
+    .letter-btn.correct { border-color: #00b894; background: #d1fae5; }
+    .letter-btn.wrong { border-color: #e17055; background: #fee2e2; }
+
+    .progress-bar { height: 8px; border-radius: 5px; background: #ffeaa7; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #00b894, #55efc4); transition: width 0.5s; border-radius: 5px; }
+
+    .score-popup { position: absolute; font-weight: 900; font-size: 24px; color: #fdcb6e; animation: scoreUp 1s forwards; pointer-events: none; z-index: 50; }
+    .confetti-piece { position: fixed; width: 10px; height: 10px; border-radius: 2px; animation: confetti 2s forwards; pointer-events: none; z-index: 9999; }
+
+    .btn-candy {
+      background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white;
+      padding: 12px 26px; border-radius: 16px; font-weight: 900; font-size: 16px;
+      border: none; cursor: pointer; transition: all 0.3s;
+      box-shadow: 0 6px 20px rgba(238,90,36,0.3); touch-action: manipulation; min-height: 46px;
+    }
+    .btn-candy:hover { transform: translateY(-2px); }
+
+    .btn-menu {
+      background: linear-gradient(135deg, #a29bfe, #6c5ce7); color: white;
+      padding: 8px 18px; border-radius: 14px; font-weight: 700; border: none;
+      cursor: pointer; transition: all 0.3s; touch-action: manipulation; min-height: 40px;
+    }
+
+    .catch-item { position: absolute; font-size: 40px; cursor: pointer; touch-action: none; transition: transform 0.1s; }
+    .catch-item:active { transform: scale(1.3); }
+
+    .speaker-btn {
+      background: linear-gradient(135deg, #a29bfe, #6c5ce7); color: white;
+      width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
+      font-size: 22px; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.2s; touch-action: manipulation;
+    }
+    .speaker-btn:hover { transform: scale(1.1); }
+
+    .candy-decoration { position: absolute; font-size: 30px; opacity: 0.3; animation: float 4s ease-in-out infinite; pointer-events: none; }
+
+    .game-section { scroll-margin-top: 80px; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js" type="text/javascript"></script>
+  <script src="/_sdk/0179d719c431a79e.data_sdk.js" type="text/javascript" integrity="sha512-OsRvJkI5GkC3MJQcgotQYotpzrMSX415GiKKgvYdxQEEkzD/fdchShO2FMSy0PJr/tiINMXOk5Vl2zAgg6bUiA=="></script>
+  <script src="/_sdk/0b3af1c300e720aa.resizing_sdk.js" type="text/javascript" integrity="sha512-nX1P6oXZmEY5wCI2lUVg3BwKu1cr0yi+ZpXgZ0Yn90vkSwvpmyzBMvOyD6VLJUtBwFI2dSrw1b6OvORxSggw3w=="></script>
+ </head>
+ <body data-template-id="__page-root" class="candy-bg w-full relative" style="background: linear-gradient(rgb(255, 159, 243), rgb(254, 202, 87), rgb(255, 107, 107), rgb(72, 219, 251)); overflow-y: auto; height: auto; min-height: 100vh;">
+  <!-- Username gate -->
+  <div id="name-gate" style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#ff9ff3,#feca57,#ff6b6b,#48dbfb);padding:16px;">
+   <div style="background:#fff;border-radius:24px;padding:32px 24px;max-width:360px;width:100%;text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.15);border:4px solid #2d3436;">
+    <div style="font-size:56px;margin-bottom:8px;">🍭</div>
+    <h2 style="font-weight:900;font-size:22px;color:#d63031;margin-bottom:6px;">Candy Land</h2>
+    <p style="font-weight:700;color:#6c5ce7;margin-bottom:16px;font-size:15px;">Nhập tên của bạn để bắt đầu chơi nhé! 🌈</p>
+    <input id="player-name-input" maxlength="20" placeholder="Tên của bạn..." style="width:100%;padding:12px 14px;border-radius:16px;border:3px solid #feca57;font-weight:700;font-size:16px;text-align:center;outline:none;box-sizing:border-box;margin-bottom:14px;">
+    <div id="name-gate-error" style="color:#d63031;font-weight:700;font-size:13px;margin-bottom:10px;display:none;">Nhập tên trước đã nha! 😊</div>
+    <button id="name-gate-btn" class="btn-candy" style="width:100%;font-size:16px;">Bắt đầu chơi 🎮</button>
+    <button id="test-sheet-btn" style="width:100%;margin-top:10px;padding:8px;border-radius:12px;border:2px solid #74b9ff;background:#fff;color:#0984e3;font-weight:700;font-size:13px;cursor:pointer;">🧪 Test lưu điểm (kiểm tra kết nối)</button>
+    <div id="test-sheet-result" style="margin-top:8px;font-size:12px;font-weight:700;word-break:break-word;"></div>
+   </div>
+  </div>
+  <!-- Decorative candy elements -->
+  <div class="candy-decoration" style="top:3%;left:4%;animation-delay:0s">
+   🍬
+  </div>
+  <div class="candy-decoration" style="top:12%;right:6%;animation-delay:1s">
+   🍭
+  </div>
+  <div class="candy-decoration" style="top:55%;left:2%;animation-delay:2s">
+   🍫
+  </div>
+  <div class="candy-decoration" style="top:78%;right:4%;animation-delay:0.5s">
+   🧁
+  </div>
+  <div class="candy-decoration" style="top:35%;right:2%;animation-delay:1.5s">
+   🎀
+  </div><!-- Sticky score bar -->
+  <div class="sticky top-0 z-30 w-full px-3 pt-3">
+   <div class="max-w-4xl mx-auto bg-white/90 backdrop-blur rounded-2xl p-3 shadow-lg flex flex-wrap justify-between items-center gap-2">
+    <span class="font-black text-lg">⭐ <span id="score-display">0</span></span>
+    <div class="flex gap-2">
+     <button onclick="toggleMusic()" id="music-btn" class="btn-menu text-xs">🎵 Music</button> <button onclick="toggleSound()" id="sound-btn" class="btn-menu text-xs">🔊 Sound</button>
+    </div>
+   </div>
+  </div>
+  <main id="main-game" class="relative z-10 w-full max-w-4xl mx-auto p-3 sm:p-4 space-y-5" style="visibility:hidden;">
+   <!-- Header -->
+   <header class="candy-card p-6 sm:p-8 text-center animate-zoom-in">
+    <div class="text-6xl sm:text-7xl mb-3 animate-float">
+     🍭
+    </div>
+    <h1 data-template-id="game-title" class="canva-text font-black mb-2" style="color: rgb(214, 48, 49); font-weight: 900; font-style: normal; font-size: 40px;">🍭 Candy Land</h1>
+    <p data-template-id="game-subtitle" class="canva-text mb-4" style="color: rgb(108, 92, 231); font-weight: 700; font-style: normal; font-size: 20px;">Happy Key Adventure 🌈 — all games on one page!</p>
+    <div class="flex flex-wrap justify-center gap-3 text-4xl">
+     <span class="animate-float" style="animation-delay:0s">🍬</span> <span class="animate-float" style="animation-delay:0.3s">🔑</span> <span class="animate-float" style="animation-delay:0.6s">😊</span> <span class="animate-float" style="animation-delay:0.9s">💵</span>
+    </div>
+   </header><!-- Game 1 -->
+   <section class="candy-card p-4 sm:p-6 game-section animate-fade-in">
+    <div class="flex justify-between items-center mb-2">
+     <h2 data-template-id="g1-title" class="canva-text font-black" style="color: rgb(45, 52, 54); font-weight: 900; font-style: normal; font-size: 22px;">🎧 Listen &amp; Choose</h2><button onclick="initGame1()" class="btn-menu text-xs">🔄</button>
+    </div>
+    <div class="progress-bar mb-3">
+     <div id="pf-1" class="progress-fill" style="width:0%"></div>
+    </div>
+    <div id="gc-1" class="relative"></div><button id="next-1" onclick="nextG1()" class="btn-candy text-sm mt-3 hidden">Next →</button>
+   </section><!-- Game 2 -->
+   <section class="candy-card p-4 sm:p-6 game-section">
+    <div class="flex justify-between items-center mb-2">
+     <h2 data-template-id="g2-title" class="canva-text font-black" style="color: rgb(45, 52, 54); font-weight: 900; font-style: normal; font-size: 22px;">🧠 Memory Game</h2><button onclick="initGame2()" class="btn-menu text-xs">🔄</button>
+    </div>
+    <div class="progress-bar mb-3">
+     <div id="pf-2" class="progress-fill" style="width:0%"></div>
+    </div>
+    <div id="gc-2" class="relative"></div>
+   </section><!-- Game 3 -->
+   <section class="candy-card p-4 sm:p-6 game-section">
+    <div class="flex justify-between items-center mb-2">
+     <h2 data-template-id="g3-title" class="canva-text font-black" style="color: rgb(45, 52, 54); font-weight: 900; font-style: normal; font-size: 22px;">✋ Drag &amp; Drop</h2><button onclick="initGame3()" class="btn-menu text-xs">🔄</button>
+    </div>
+    <div class="progress-bar mb-3">
+     <div id="pf-3" class="progress-fill" style="width:0%"></div>
+    </div>
+    <div id="gc-3" class="relative"></div>
+   </section><!-- Game 4 -->
+   <section class="candy-card p-4 sm:p-6 game-section">
+    <div class="flex justify-between items-center mb-2">
+     <h2 data-template-id="g4-title" class="canva-text font-black" style="color: rgb(45, 52, 54); font-weight: 900; font-style: normal; font-size: 22px;">✏️ Spell the Word</h2><button onclick="initGame4()" class="btn-menu text-xs">🔄</button>
+    </div>
+    <div class="progress-bar mb-3">
+     <div id="pf-4" class="progress-fill" style="width:0%"></div>
+    </div>
+    <div id="gc-4" class="relative"></div>
+   </section><!-- Game 5 -->
+   <section class="candy-card p-4 sm:p-6 game-section">
+    <div class="flex justify-between items-center mb-2">
+     <h2 data-template-id="g5-title" class="canva-text font-black" style="color: rgb(45, 52, 54); font-weight: 900; font-style: normal; font-size: 22px;">🔤 Missing Letter</h2><button onclick="initGame5()" class="btn-menu text-xs">🔄</button>
+    </div>
+    <div class="progress-bar mb-3">
+     <div id="pf-5" class="progress-fill" style="width:0%"></div>
+    </div>
+    <div id="gc-5" class="relative"></div><button id="next-5" onclick="nextG5()" class="btn-candy text-sm mt-3 hidden">Next →</button>
+   </section><!-- Game 6 -->
+   <section class="candy-card p-4 sm:p-6 game-section">
+    <div class="flex justify-between items-center mb-2">
+     <h2 data-template-id="g6-title" class="canva-text font-black" style="color: rgb(45, 52, 54); font-weight: 900; font-style: normal; font-size: 22px;">🍬 Catch the Candy</h2><button onclick="initGame6()" class="btn-menu text-xs">🔄</button>
+    </div>
+    <div id="gc-6" class="relative"></div>
+   </section><!-- Game 7 -->
+   <section class="candy-card p-4 sm:p-6 game-section">
+    <div class="flex justify-between items-center mb-2">
+     <h2 data-template-id="g7-title" class="canva-text font-black" style="color: rgb(45, 52, 54); font-weight: 900; font-style: normal; font-size: 22px;">👂 Find the Sound</h2><button onclick="initGame7()" class="btn-menu text-xs">🔄</button>
+    </div>
+    <div class="progress-bar mb-3">
+     <div id="pf-7" class="progress-fill" style="width:0%"></div>
+    </div>
+    <div id="gc-7" class="relative"></div><button id="next-7" onclick="nextG7()" class="btn-candy text-sm mt-3 hidden">Next →</button>
+   </section><!-- Game 8 -->
+   <section class="candy-card p-4 sm:p-6 game-section">
+    <div class="flex justify-between items-center mb-2">
+     <h2 data-template-id="g8-title" class="canva-text font-black" style="color: rgb(45, 52, 54); font-weight: 900; font-style: normal; font-size: 22px;">🎤 Speaking Practice</h2><button onclick="initGame8()" class="btn-menu text-xs">🔄</button>
+    </div>
+    <div class="progress-bar mb-3">
+     <div id="pf-8" class="progress-fill" style="width:0%"></div>
+    </div>
+    <div id="gc-8" class="relative"></div>
+   </section><!-- Game 9 -->
+   <section class="candy-card p-4 sm:p-6 game-section">
+    <div class="flex justify-between items-center mb-2">
+     <h2 data-template-id="g9-title" class="canva-text font-black" style="color: rgb(45, 52, 54); font-weight: 900; font-style: normal; font-size: 22px;">👑 Boss Round</h2><button onclick="initGame9()" class="btn-menu text-xs">🔄</button>
+    </div>
+    <div class="progress-bar mb-3">
+     <div id="pf-9" class="progress-fill" style="width:0%"></div>
+    </div>
+    <div id="gc-9" class="relative"></div><button id="next-9" onclick="nextG9()" class="btn-candy text-sm mt-3 hidden">Next →</button>
+   </section>
+   <footer class="text-center pb-6">
+    <p data-template-id="footer-note" class="canva-text text-white/90 font-bold" style="color: rgb(255, 255, 255); font-weight: 700; font-style: normal; font-size: 16px;">Made with 🍬 for happy learning!</p>
+   </footer>
+  </main>
+  <div id="confetti-container"></div>
+  <script>
+    // Vocabulary
+    const vocabulary = [
+      { word: 'candy', emoji: '🍬' },
+      { word: 'key', emoji: '🔑' },
+      { word: 'happy', emoji: '😊' },
+      { word: 'money', emoji: '💵' }
+    ];
+
+    let score = 0;
+    let musicOn = true, soundOn = true;
+
+    // ---- Audio ----
+    let audioCtx = null;
+    function getCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
+    function playTone(freq, dur, type='sine') {
+      if (!soundOn) return;
+      const ctx = getCtx();
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.3, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + dur);
+    }
+    function playCorrect() { playTone(523,0.1); setTimeout(()=>playTone(659,0.1),100); setTimeout(()=>playTone(784,0.2),200); }
+    function playWrong() { playTone(200,0.3,'square'); }
+    function playVictory() { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,0.2),i*150)); }
+    function speak(text) {
+      if (!soundOn) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US'; u.rate = 0.5; u.pitch = 1.3;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+    function speakTwice(text) { speak(text); setTimeout(()=>speak(text),1200); }
+
+    // ---- Background music ----
+    let bgOsc = null, bgGain = null, bgMelodyTimer = null;
+    function startBgMusic() {
+      if (!musicOn || bgOsc) return;
+      const ctx = getCtx();
+      bgGain = ctx.createGain(); bgGain.gain.value = 0.04; bgGain.connect(ctx.destination);
+      bgOsc = ctx.createOscillator(); bgOsc.type = 'triangle'; bgOsc.frequency.value = 262;
+      bgOsc.connect(bgGain); bgOsc.start();
+      let note = 0; const notes = [262,294,330,349,392,349,330,294];
+      bgMelodyTimer = setInterval(()=>{ if (bgOsc && musicOn) { bgOsc.frequency.value = notes[note % notes.length]; note++; } }, 500);
+    }
+    function stopBgMusic() { if (bgOsc) { bgOsc.stop(); bgOsc = null; } if (bgMelodyTimer) { clearInterval(bgMelodyTimer); bgMelodyTimer = null; } }
+    function toggleMusic() { musicOn = !musicOn; if (!musicOn) stopBgMusic(); else startBgMusic(); document.getElementById('music-btn').textContent = musicOn ? '🎵 Music' : '🎵 Off'; }
+    function toggleSound() { soundOn = !soundOn; document.getElementById('sound-btn').textContent = soundOn ? '🔊 Sound' : '🔇 Off'; }
+
+    // ---- Score / feedback ----
+    function updateScore() { document.getElementById('score-display').textContent = score; }
+    function setProgress(id, cur, total) { const el = document.getElementById('pf-'+id); if (el) el.style.width = `${(cur/total)*100}%`; }
+
+    function showConfetti() {
+      const c = document.getElementById('confetti-container');
+      const colors = ['#ff6b6b','#feca57','#48dbfb','#ff9ff3','#00b894','#a29bfe','#fd79a8'];
+      for (let i=0;i<20;i++) {
+        const p = document.createElement('div');
+        p.className='confetti-piece';
+        p.style.left=Math.random()*100+'vw'; p.style.top='-10px';
+        p.style.background=colors[Math.floor(Math.random()*colors.length)];
+        p.style.animationDelay=Math.random()*0.5+'s';
+        c.appendChild(p); setTimeout(()=>p.remove(),2500);
+      }
+    }
+    function showPopup(containerId, text) {
+      const gc = document.getElementById(containerId);
+      const el = document.createElement('div');
+      el.className='score-popup'; el.textContent=text;
+      el.style.left='50%'; el.style.top='20%'; el.style.transform='translateX(-50%)';
+      gc.appendChild(el); setTimeout(()=>el.remove(),1200);
+    }
+    function award(containerId) { score += 10; playCorrect(); showConfetti(); showPopup(containerId,'⭐ +10'); updateScore(); }
+    function wrong(containerId) { playWrong(); showPopup(containerId,'❌'); }
+
+    // start music on first interaction
+    document.body.addEventListener('pointerdown', () => { if (musicOn) startBgMusic(); }, { once: true });
+
+    function shuffle(arr) { for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+
+    // ===== GAME 1: Listen & Choose =====
+    let q1=[], i1=0, a1=false;
+    function initGame1() {
+      q1=[]; for(let i=0;i<6;i++){ const v=vocabulary[Math.floor(Math.random()*vocabulary.length)]; const opts=shuffle([...vocabulary]).slice(0,4); if(!opts.find(o=>o.word===v.word)) opts[0]=v; q1.push({target:v,options:shuffle(opts)}); }
+      i1=0; a1=false; setProgress(1,0,q1.length); renderG1();
+    }
+    function renderG1() {
+      if(i1>=q1.length){ doneSection(1); return; }
+      a1=false; document.getElementById('next-1').classList.add('hidden');
+      const q=q1[i1]; setProgress(1,i1,q1.length);
+      document.getElementById('gc-1').innerHTML=`
+        <div class="text-center mb-3">
+          <button onclick="speakTwice('${q.target.word}')" class="speaker-btn mx-auto mb-2">🔊</button>
+          <p class="text-gray-500 text-sm">Tap 🔊 then choose the picture</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          ${q.options.map((o,i)=>`<button class="option-btn p-3" onclick="checkG1(${i},'${o.word}','${q.target.word}')"><span class="text-4xl sm:text-5xl">${o.emoji}</span><p class="font-bold mt-1 text-sm">${o.word}</p></button>`).join('')}
+        </div>`;
+    }
+    function checkG1(idx,sel,ans){ if(a1)return; a1=true;
+      const btns=document.querySelectorAll('#gc-1 .option-btn');
+      btns.forEach((b,i)=>{ const w=q1[i1].options[i].word; if(w===ans)b.classList.add('correct'); else if(i===idx)b.classList.add('wrong'); });
+      if(sel===ans) award('gc-1'); else wrong('gc-1');
+      logToSheet('G1-ListenChoose', ans, sel===ans?'correct':'wrong', score);
+      document.getElementById('next-1').classList.remove('hidden');
+    }
+    function nextG1(){ i1++; renderG1(); }
+
+    // ===== GAME 2: Memory =====
+    let memCards=[], flipped=[], matched=0, memLocked=false;
+    function initGame2() {
+      memCards=shuffle([...vocabulary,...vocabulary]); flipped=[]; matched=0; memLocked=false; setProgress(2,0,4);
+      document.getElementById('gc-2').innerHTML=`
+        <div class="grid grid-cols-4 gap-2">
+          ${memCards.map((v,i)=>`<div class="memory-card aspect-square" onclick="flipMem(${i})" id="mc-${i}"><div class="memory-card-inner"><div class="memory-card-front text-white font-bold text-xl">🍬</div><div class="memory-card-back flex-col"><span class="text-2xl sm:text-3xl">${v.emoji}</span><span class="text-xs font-bold">${v.word}</span></div></div></div>`).join('')}
+        </div>`;
+    }
+    function flipMem(i){ if(memLocked)return; const card=document.getElementById('mc-'+i); if(card.classList.contains('flipped'))return;
+      card.classList.add('flipped'); speak(memCards[i].word); flipped.push(i);
+      if(flipped.length===2){ memLocked=true; const[a,b]=flipped;
+        if(memCards[a].word===memCards[b].word){ matched++; award('gc-2'); logToSheet('G2-Memory', memCards[a].word, 'correct', score); setProgress(2,matched,4); flipped=[]; memLocked=false; if(matched===4) setTimeout(()=>doneSection(2),800); }
+        else{ wrong('gc-2'); logToSheet('G2-Memory', memCards[a].word+'/'+memCards[b].word, 'wrong', score); setTimeout(()=>{ document.getElementById('mc-'+a).classList.remove('flipped'); document.getElementById('mc-'+b).classList.remove('flipped'); flipped=[]; memLocked=false; },1200); }
+      }
+    }
+
+    // ===== GAME 3: Drag & Drop =====
+    let dragMatches=0, draggedWord='';
+    function initGame3() {
+      dragMatches=0; const words=shuffle([...vocabulary]); const targets=shuffle([...vocabulary]); setProgress(3,0,4);
+      document.getElementById('gc-3').innerHTML=`
+        <div class="flex flex-wrap gap-2 justify-center mb-4" id="word-bank">
+          ${words.map(v=>`<span class="drag-word" draggable="true" ondragstart="dStart(event,'${v.word}')" ontouchstart="tStart(event,'${v.word}')">${v.word}</span>`).join('')}
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          ${targets.map(v=>`<div class="text-center"><span class="text-4xl">${v.emoji}</span><div class="drop-zone mt-2" data-word="${v.word}" ondragover="dOver(event)" ondrop="dDrop(event,'${v.word}')" ontouchend="tEnd(event)"><span class="text-gray-400 text-xs">drop here</span></div></div>`).join('')}
+        </div>`;
+    }
+    function dStart(e,w){ draggedWord=w; e.dataTransfer.setData('text',w); }
+    function dOver(e){ e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+    function dDrop(e,t){ e.preventDefault(); e.currentTarget.classList.remove('drag-over'); handleDrop(e.dataTransfer.getData('text'),t,e.currentTarget); }
+    function tStart(e,w){ draggedWord=w; }
+    function tEnd(e){ const touch=e.changedTouches[0]; const el=document.elementFromPoint(touch.clientX,touch.clientY); const z=el?.closest('.drop-zone'); if(z)handleDrop(draggedWord,z.dataset.word,z); }
+    function handleDrop(w,t,zone){
+      if(w===t){ zone.classList.add('matched'); zone.innerHTML=`<span class="font-bold text-green-600">${w} ✓</span>`;
+        document.querySelectorAll('#gc-3 .drag-word').forEach(el=>{ if(el.textContent===w)el.remove(); });
+        dragMatches++; award('gc-3'); speak(w); logToSheet('G3-DragDrop', w, 'correct', score); setProgress(3,dragMatches,4); if(dragMatches===4) setTimeout(()=>doneSection(3),800);
+      } else { wrong('gc-3'); logToSheet('G3-DragDrop', w+'->'+t, 'wrong', score); zone.classList.add('animate-shake'); setTimeout(()=>zone.classList.remove('animate-shake'),500); }
+    }
+
+    // ===== GAME 4: Spell the Word =====
+    let q4=[], i4=0, spellWord=null, spellIdx=0;
+    function initGame4(){ q4=shuffle([...vocabulary]); i4=0; setProgress(4,0,q4.length); renderG4(); }
+    function renderG4(){
+      if(i4>=q4.length){ doneSection(4); return; }
+      spellWord=q4[i4]; spellIdx=0; setProgress(4,i4,q4.length);
+      const letters=spellWord.word.split('');
+      const extras=['x','p','q','z','w'].filter(l=>!letters.includes(l)).slice(0,3);
+      const allLetters=shuffle([...letters,...extras]);
+      document.getElementById('gc-4').innerHTML=`
+        <div class="text-center text-5xl mb-3">${spellWord.emoji}</div>
+        <div class="flex justify-center gap-1 mb-4" id="spell-slots">
+          ${letters.map(()=>'<div class="w-10 h-10 border-b-4 border-gray-300 flex items-center justify-center font-bold text-xl"></div>').join('')}
+        </div>
+        <div class="flex flex-wrap justify-center gap-2">
+          ${allLetters.map(l=>`<button class="letter-btn" onclick="pickLetter(this,'${l}')">${l}</button>`).join('')}
+        </div>`;
+    }
+    function pickLetter(btn,l){
+      const target=spellWord.word[spellIdx]; const slots=document.querySelectorAll('#gc-4 #spell-slots > div');
+      if(l===target){ slots[spellIdx].textContent=l; slots[spellIdx].classList.add('text-green-600'); btn.classList.add('correct'); btn.disabled=true; spellIdx++;
+        if(spellIdx===spellWord.word.length){ award('gc-4'); speak(spellWord.word); logToSheet('G4-Spell', spellWord.word, 'correct', score); setTimeout(()=>{ i4++; renderG4(); },1300); }
+      } else { btn.classList.add('wrong'); wrong('gc-4'); logToSheet('G4-Spell', spellWord.word+' (letter:'+l+')', 'wrong', score); setTimeout(()=>btn.classList.remove('wrong'),500); }
+    }
+
+    // ===== GAME 5: Missing Letter =====
+    const missingData=[
+      {word:'candy',missing:1,options:['a','e','o','y']},
+      {word:'key',missing:1,options:['e','a','i','o']},
+      {word:'money',missing:3,options:['e','a','i','o']},
+      {word:'happy',missing:1,options:['a','e','o','u']}
+    ];
+    let q5=[], i5=0, a5=false;
+    function initGame5(){ q5=shuffle([...missingData]); i5=0; a5=false; setProgress(5,0,q5.length); renderG5(); }
+    function renderG5(){
+      if(i5>=q5.length){ doneSection(5); return; }
+      a5=false; document.getElementById('next-5').classList.add('hidden');
+      const q=q5[i5]; setProgress(5,i5,q5.length);
+      const display=q.word.split('').map((c,i)=>i===q.missing?'_':c).join('');
+      const v=vocabulary.find(x=>x.word===q.word);
+      document.getElementById('gc-5').innerHTML=`
+        <div class="text-center text-4xl mb-2">${v.emoji}</div>
+        <div class="text-center text-3xl font-black mb-4 tracking-widest">${display}</div>
+        <div class="flex justify-center gap-3">
+          ${q.options.map(o=>`<button class="letter-btn text-lg" onclick="checkMissing(this,'${o}','${q.word[q.missing]}')">${o.toUpperCase()}</button>`).join('')}
+        </div>`;
+    }
+    function checkMissing(btn,sel,ans){ if(a5)return; a5=true;
+      if(sel===ans){ btn.classList.add('correct'); award('gc-5'); speak(q5[i5].word); logToSheet('G5-MissingLetter', q5[i5].word, 'correct', score); }
+      else{ btn.classList.add('wrong'); wrong('gc-5'); logToSheet('G5-MissingLetter', q5[i5].word+' (picked:'+sel+')', 'wrong', score); }
+      document.getElementById('next-5').classList.remove('hidden');
+    }
+    function nextG5(){ i5++; renderG5(); }
+
+    // ===== GAME 6: Catch the Candy =====
+    let catchScore=0, catchInterval=null;
+    function initGame6(){
+      if(catchInterval) clearInterval(catchInterval);
+      catchScore=0;
+      document.getElementById('gc-6').innerHTML=`
+        <p class="text-center text-sm text-gray-500 mb-2">Tap candies! Avoid bombs 💣</p>
+        <div id="catch-area" class="relative w-full rounded-xl overflow-hidden bg-gradient-to-b from-purple-100 to-pink-100" style="height:300px"></div>
+        <p class="text-center font-bold mt-2">Caught: <span id="catch-count">0</span></p>`;
+      const area=document.getElementById('catch-area'); let dropped=0;
+      catchInterval=setInterval(()=>{
+        if(dropped>=18){ clearInterval(catchInterval); logToSheet('G6-CatchCandy', '', 'completed', score); return; }
+        const isBomb=Math.random()<0.2; const items=['🍬','🔑','😊','💵'];
+        const emoji=isBomb?'💣':items[Math.floor(Math.random()*items.length)];
+        const el=document.createElement('div'); el.className='catch-item'; el.textContent=emoji;
+        el.style.left=Math.random()*80+'%'; el.style.top='-50px';
+        el.style.animation=`candyFall ${2+Math.random()}s linear forwards`;
+        el.onclick=()=>{ if(isBomb){ wrong('gc-6'); el.textContent='💥'; logToSheet('G6-CatchCandy', 'bomb', 'wrong', score); } else { catchScore++; score+=5; playCorrect(); showPopup('gc-6','+5'); updateScore(); logToSheet('G6-CatchCandy', emoji, 'correct', score); document.getElementById('catch-count').textContent=catchScore; } setTimeout(()=>el.remove(),300); };
+        area.appendChild(el); setTimeout(()=>el.remove(),3000); dropped++;
+      },800);
+    }
+
+    // ===== GAME 7: Find the Sound =====
+    let q7=[], i7=0, a7=false;
+    function initGame7(){ q7=[]; for(let i=0;i<5;i++) q7.push(vocabulary[Math.floor(Math.random()*vocabulary.length)]); i7=0; a7=false; setProgress(7,0,5); renderG7(); }
+    function renderG7(){
+      if(i7>=q7.length){ doneSection(7); return; }
+      a7=false; document.getElementById('next-7').classList.add('hidden');
+      const target=q7[i7]; const opts=shuffle([...vocabulary]); setProgress(7,i7,q7.length);
+      document.getElementById('gc-7').innerHTML=`
+        <button onclick="speakTwice('${target.word}')" class="speaker-btn mx-auto mb-3">🔊</button>
+        <div class="grid grid-cols-2 gap-3">
+          ${opts.map(o=>`<button class="option-btn p-3" onclick="checkG7(this,'${o.word}','${target.word}')"><span class="text-4xl">${o.emoji}</span><p class="font-bold text-sm mt-1">${o.word}</p></button>`).join('')}
+        </div>`;
+    }
+    function checkG7(btn,sel,ans){ if(a7)return; a7=true; if(sel===ans){ btn.classList.add('correct'); award('gc-7'); } else { btn.classList.add('wrong'); wrong('gc-7'); } logToSheet('G7-FindSound', ans, sel===ans?'correct':'wrong', score); document.getElementById('next-7').classList.remove('hidden'); }
+    function nextG7(){ i7++; renderG7(); }
+
+    // ===== GAME 8: Speaking Practice =====
+    let q8=[], i8=0;
+    function initGame8(){ q8=shuffle([...vocabulary]); i8=0; setProgress(8,0,q8.length); renderG8(); }
+    function renderG8(){
+      if(i8>=q8.length){ doneSection(8); return; }
+      const v=q8[i8]; setProgress(8,i8,q8.length);
+      document.getElementById('gc-8').innerHTML=`
+        <div class="text-center text-5xl mb-2">${v.emoji}</div>
+        <p class="text-center text-2xl font-black mb-3">${v.word}</p>
+        <button onclick="speakTwice('${v.word}')" class="speaker-btn mx-auto mb-3">🔊 Listen</button>
+        <p class="text-center text-sm text-gray-500 mb-3">Say "${v.word}" out loud!</p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button onclick="rateSpeak(true)" class="btn-candy text-sm">⭐ Great!</button>
+          <button onclick="rateSpeak(false)" class="btn-menu text-sm">Try Again</button>
+        </div>`;
+    }
+    function rateSpeak(great){ const v=q8[i8]; if(great) award('gc-8'); logToSheet('G8-Speaking', v.word, great?'correct':'retry', score); i8++; setTimeout(renderG8,600); }
+
+    // ===== GAME 9: Boss Round =====
+    const bossTypes=['listen','quiz','word'];
+    let q9=[], i9=0, a9=false;
+    function initGame9(){ q9=[]; for(let i=0;i<8;i++){ const type=bossTypes[Math.floor(Math.random()*bossTypes.length)]; const v=vocabulary[Math.floor(Math.random()*vocabulary.length)]; q9.push({type,vocab:v}); } i9=0; a9=false; setProgress(9,0,q9.length); renderG9(); }
+    function renderG9(){
+      if(i9>=q9.length){ doneSection(9); return; }
+      a9=false; document.getElementById('next-9').classList.add('hidden');
+      const q=q9[i9]; const opts=shuffle([...vocabulary]); setProgress(9,i9,q9.length);
+      if(q.type==='listen'){
+        document.getElementById('gc-9').innerHTML=`
+          <button onclick="speakTwice('${q.vocab.word}')" class="speaker-btn mx-auto mb-3">🔊</button>
+          <div class="grid grid-cols-2 gap-3">${opts.map(o=>`<button class="option-btn p-3" onclick="checkG9(this,'${o.word}','${q.vocab.word}')"><span class="text-3xl">${o.emoji}</span><p class="text-xs font-bold">${o.word}</p></button>`).join('')}</div>`;
+        setTimeout(()=>speakTwice(q.vocab.word),400);
+      } else if(q.type==='quiz'){
+        document.getElementById('gc-9').innerHTML=`
+          <p class="text-center font-bold mb-3">Which is <b>${q.vocab.word}</b>?</p>
+          <div class="grid grid-cols-2 gap-3">${opts.map(o=>`<button class="option-btn p-3" onclick="checkG9(this,'${o.word}','${q.vocab.word}')"><span class="text-3xl">${o.emoji}</span></button>`).join('')}</div>`;
+      } else {
+        document.getElementById('gc-9').innerHTML=`
+          <div class="text-center text-4xl mb-3">${q.vocab.emoji}</div>
+          <p class="text-center font-bold mb-3">What is this?</p>
+          <div class="grid grid-cols-2 gap-3">${opts.map(o=>`<button class="option-btn p-2" onclick="checkG9(this,'${o.word}','${q.vocab.word}')"><p class="font-bold">${o.word}</p></button>`).join('')}</div>`;
+      }
+    }
+    function checkG9(btn,sel,ans){ if(a9)return; a9=true; if(sel===ans){ btn.classList.add('correct'); award('gc-9'); } else { btn.classList.add('wrong'); wrong('gc-9'); } logToSheet('G9-Boss', ans, sel===ans?'correct':'wrong', score); document.getElementById('next-9').classList.remove('hidden'); }
+    function nextG9(){ i9++; renderG9(); }
+
+    // ---- Section complete ----
+    function doneSection(id){
+      setProgress(id, 1, 1);
+      playVictory(); showConfetti();
+      logToSheet('section-'+id, '', 'section_completed', score);
+      const gc = document.getElementById('gc-'+id);
+      gc.innerHTML = `<div class="text-center py-4 animate-zoom-in">
+        <div class="text-4xl mb-2">🎉</div>
+        <p class="font-black text-lg">All done!</p>
+        <p class="text-gray-500 text-sm">Tap 🔄 above to play again.</p>
+      </div>`;
+      if(id===9) showFinalResult();
+    }
+
+    // ---- Final result (after last game / Boss Round) ----
+    function showFinalResult(){
+      logToSheet('FINAL', '', 'finished', score);
+      const overlay = document.createElement('div');
+      overlay.id = 'final-result';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#ff9ff3,#feca57,#ff6b6b,#48dbfb);padding:16px;';
+      overlay.innerHTML = `
+        <div style="background:#fff;border-radius:24px;padding:32px 24px;max-width:360px;width:100%;text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.15);border:4px solid #2d3436;">
+          <div style="font-size:56px;margin-bottom:8px;">🏆</div>
+          <h2 style="font-weight:900;font-size:22px;color:#d63031;margin-bottom:6px;">Hoàn thành!</h2>
+          <p style="font-weight:700;color:#6c5ce7;margin-bottom:4px;font-size:16px;">${playerName}</p>
+          <p style="font-weight:900;color:#2d3436;margin-bottom:18px;font-size:32px;">⭐ ${score}</p>
+          <p style="font-weight:700;color:#00b894;margin-bottom:16px;font-size:14px;">Kết quả đã được lưu ✅</p>
+          <button id="final-result-close" class="btn-candy" style="width:100%;font-size:16px;">Đóng</button>
+        </div>`;
+      document.body.appendChild(overlay);
+      document.getElementById('final-result-close').addEventListener('click', ()=>overlay.remove());
+    }
+
+    // ===== GOOGLE SHEET LOGGING =====
+    // Thay YOUR_SCRIPT_URL bang URL Web App Apps Script cua ban (xem huong dan)
+    const SHEET_URL = 'https://script.google.com/macros/s/AKfycbyYv49TIfg5EXxeM9P-yeGzDg_bzYL-GwtJD7baKewpLH26AFsbYwumMvEf1ruGQrEc/exec';
+    let playerName = localStorage.getItem('candyland_player') || '';
+    function logToSheet(game, word, result, sc) {
+      if (!SHEET_URL || SHEET_URL === 'YOUR_SCRIPT_URL') return; // chua cau hinh thi bo qua, khong loi
+      try {
+        fetch(SHEET_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' }, // tranh CORS preflight
+          body: JSON.stringify({ name: playerName, game, word, result, score: sc, ts: new Date().toISOString() })
+        }).catch(()=>{});
+      } catch(e) {}
+    }
+
+    // ===== USERNAME GATE =====
+    function startGameWithName(){
+      const val = document.getElementById('player-name-input').value.trim();
+      if(!val){ document.getElementById('name-gate-error').style.display='block'; return; }
+      playerName = val;
+      localStorage.setItem('candyland_player', val);
+      document.getElementById('name-gate').style.display='none';
+      document.getElementById('main-game').style.visibility='visible';
+      logToSheet('login', '', 'started', 0);
+    }
+    document.getElementById('name-gate-btn').addEventListener('click', startGameWithName);
+    document.getElementById('player-name-input').addEventListener('keydown', e=>{ if(e.key==='Enter') startGameWithName(); });
+    if(playerName){
+      document.getElementById('player-name-input').value = playerName;
+    }
+    document.getElementById('test-sheet-btn').addEventListener('click', ()=>{
+      const box = document.getElementById('test-sheet-result');
+      box.style.color = '#636e72';
+      box.textContent = 'Đang gửi...';
+      fetch(SHEET_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ name: 'TEST', game: 'test', word: '', result: 'test_ping', score: 0, ts: new Date().toISOString() })
+      }).then(r=>r.text()).then(txt=>{
+        box.style.color = '#00b894';
+        box.textContent = '✅ Gửi thành công! Phản hồi: ' + txt + ' — kiểm tra dòng "TEST" trong sheet.';
+      }).catch(err=>{
+        box.style.color = '#d63031';
+        box.textContent = '❌ Lỗi: ' + err.message;
+      });
+    });
+
+    // Initialize all games on load
+    function initAll(){ initGame1(); initGame2(); initGame3(); initGame4(); initGame5(); initGame6(); initGame7(); initGame8(); initGame9(); }
+    initAll();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a144497612dae186',t:'MTc4Mjg5NzEyNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+</body></html>
